@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Advanced VLOOKUP Tool</title>
+    <title>Gopal's Advanced VLOOKUP Tool</title>
     <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
     <style>
         :root {
@@ -278,6 +278,7 @@
                 <option value="left">Left Join (Keep all primary rows)</option>
                 <option value="inner">Inner Join (Matches only)</option>
                 <option value="right">Right Join (Keep all lookup rows)</option>
+                <option value="no-match">No Match (Only unmatched primary rows)</option>
             </select>
         </div>
         <div>
@@ -377,7 +378,6 @@
                 state.lookup.fileName = state.main.fileName;
                 populateDropdown('lookupSheet', state.lookup.workbook.SheetNames);
             } else {
-                alert("Please upload a Primary file first.");
                 setLookupSource('new');
             }
         } else {
@@ -536,7 +536,6 @@
             const selectedLookupCols = Array.from(document.querySelectorAll('input[name="lookupCols"]:checked')).map(cb => cb.value);
             
             const joinType = document.getElementById('joinType').value;
-            // SUFFIX LOGIC: Use underscore + file name as suffix for duplicates
             const suffix = state.lookup.fileName ? "_" + state.lookup.fileName : "_Lookup";
 
             let finalData = [];
@@ -562,11 +561,7 @@
 
                         if (match) matchCount++;
                         let combined = {};
-                        
-                        // Primary columns first
                         selectedMainCols.forEach(c => combined[c] = match ? (match[c] || "") : "");
-                        
-                        // Lookup columns with Suffix handling for conflicts
                         selectedLookupCols.forEach(c => {
                             const finalName = selectedMainCols.includes(c) ? c + suffix : c;
                             combined[finalName] = lookupRow[c] || "";
@@ -595,13 +590,15 @@
                         const key = pairs.map(p => normalize(mainRow[p.main])).join('|@|');
                         const match = lookupMap.get(key);
 
-                        if (match || joinType === 'left') {
-                            if (match) matchCount++;
+                        if (match) matchCount++;
+
+                        const shouldPush = (joinType === 'left') || 
+                                           (joinType === 'inner' && match) || 
+                                           (joinType === 'no-match' && !match);
+
+                        if (shouldPush) {
                             let combined = {};
-                            
                             selectedMainCols.forEach(c => combined[c] = mainRow[c] || "");
-                            
-                            // Lookup columns with Suffix handling for conflicts
                             selectedLookupCols.forEach(c => {
                                 const finalName = selectedMainCols.includes(c) ? c + suffix : c;
                                 combined[finalName] = match ? (match[c] || "") : "";
@@ -687,3 +684,4 @@
 </script>
 </body>
 </html>
+
